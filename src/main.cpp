@@ -4,8 +4,100 @@
 #include <stdexcept>
 #include <string>
 #include <limits>
+#include <vector>
+#include <cctype>
 
 #include "database.hpp"
+
+// Check whether a string contains only whitespace.
+bool isEmpty(const std::string& value) {
+    for (char character : value) {
+        if (!std::isspace(static_cast<unsigned char>(character))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Simple email format validation.
+bool isValidEmail(const std::string& email) {
+    size_t atPosition = email.find('@');
+    size_t dotPosition = email.rfind('.');
+
+    if (atPosition == std::string::npos ||
+        dotPosition == std::string::npos) {
+        return false;
+    }
+
+    if (atPosition == 0 || dotPosition <= atPosition + 1) {
+        return false;
+    }
+
+    if (dotPosition == email.length() - 1) {
+        return false;
+    }
+
+    if (email.find(' ') != std::string::npos) {
+        return false;
+    }
+
+    return true;
+}
+
+// Get and validate student information.
+bool getStudentInformation(Student& student) {
+    std::cout << "Enter name: ";
+    std::getline(std::cin, student.name);
+
+    std::cout << "Enter surname: ";
+    std::getline(std::cin, student.surname);
+
+    std::cout << "Enter department: ";
+    std::getline(std::cin, student.department);
+
+    std::cout << "Enter email: ";
+    std::getline(std::cin, student.email);
+
+    if (isEmpty(student.name) ||
+        isEmpty(student.surname) ||
+        isEmpty(student.department) ||
+        isEmpty(student.email)) {
+        std::cout << "Error: No field can be empty.\n";
+        return false;
+    }
+
+    if (!isValidEmail(student.email)) {
+        std::cout << "Error: Invalid email format.\n";
+        return false;
+    }
+
+    return true;
+}
+
+// Get a positive student ID.
+bool getStudentId(int& id) {
+    std::cout << "Enter student ID: ";
+
+    if (!(std::cin >> id)) {
+        std::cout << "Error: Please enter a valid number.\n";
+        std::cin.clear();
+        std::cin.ignore(
+            std::numeric_limits<std::streamsize>::max(), '\n'
+        );
+        return false;
+    }
+
+    std::cin.ignore(
+        std::numeric_limits<std::streamsize>::max(), '\n'
+    );
+
+    if (id <= 0) {
+        std::cout << "Error: Student ID must be positive.\n";
+        return false;
+    }
+
+    return true;
+}
 
 void displayMenu() {
     std::cout << "\n====================================\n";
@@ -44,7 +136,7 @@ int main() {
 
         std::cout << "Database connection successful!\n";
 
-        int choice;
+        int choice = 0;
 
         do {
             displayMenu();
@@ -62,113 +154,85 @@ int main() {
                 std::numeric_limits<std::streamsize>::max(), '\n'
             );
 
-            if (choice == 1) {
-                Student student;
+            try {
+                if (choice == 1) {
+                    Student student;
 
-                std::cout << "Enter name: ";
-                std::getline(std::cin, student.name);
-
-                std::cout << "Enter surname: ";
-                std::getline(std::cin, student.surname);
-
-                std::cout << "Enter department: ";
-                std::getline(std::cin, student.department);
-
-                std::cout << "Enter email: ";
-                std::getline(std::cin, student.email);
-
-                database.addStudent(student);
-                std::cout << "Student added successfully!\n";
-            }
-            else if (choice == 2) {
-                std::vector<Student> students =
-                    database.getAllStudents();
-
-                if (students.empty()) {
-                    std::cout << "No students found.\n";
-                } else {
-                    std::cout << "\n--- Student List ---\n";
-
-                    for (const Student& student : students) {
-                        std::cout << "ID: " << student.id << '\n';
-                        std::cout << "Name: " << student.name << '\n';
-                        std::cout << "Surname: " << student.surname << '\n';
-                        std::cout << "Department: "
-                                  << student.department << '\n';
-                        std::cout << "Email: " << student.email << '\n';
-                        std::cout << "-------------------------\n";
+                    if (getStudentInformation(student)) {
+                        database.addStudent(student);
+                        std::cout << "Student added successfully!\n";
                     }
                 }
-            }
-            else if (choice == 3) {
-                int id;
-                Student student;
+                else if (choice == 2) {
+                    std::vector<Student> students =
+                        database.getAllStudents();
 
-                std::cout << "Enter student ID to update: ";
-                if (!(std::cin >> id)) {
-                    std::cout << "Invalid ID.\n";
-                    std::cin.clear();
-                    std::cin.ignore(
-                        std::numeric_limits<std::streamsize>::max(), '\n'
-                    );
-                    continue;
+                    if (students.empty()) {
+                        std::cout << "No students found.\n";
+                    } else {
+                        std::cout << "\n--- Student List ---\n";
+
+                        for (const Student& student : students) {
+                            std::cout << "ID: " << student.id << '\n';
+                            std::cout << "Name: " << student.name << '\n';
+                            std::cout << "Surname: "
+                                      << student.surname << '\n';
+                            std::cout << "Department: "
+                                      << student.department << '\n';
+                            std::cout << "Email: "
+                                      << student.email << '\n';
+                            std::cout << "-------------------------\n";
+                        }
+                    }
                 }
-                std::cin.ignore(
-                    std::numeric_limits<std::streamsize>::max(), '\n'
-                );
+                else if (choice == 3) {
+                    int id;
+                    Student student;
 
-                std::cout << "Enter new name: ";
-                std::getline(std::cin, student.name);
+                    if (!getStudentId(id)) {
+                        continue;
+                    }
 
-                std::cout << "Enter new surname: ";
-                std::getline(std::cin, student.surname);
+                    std::cout << "Enter new information:\n";
 
-                std::cout << "Enter new department: ";
-                std::getline(std::cin, student.department);
+                    if (getStudentInformation(student)) {
+                        if (database.updateStudent(id, student)) {
+                            std::cout << "Student updated successfully!\n";
+                        } else {
+                            std::cout << "Student not found.\n";
+                        }
+                    }
+                }
+                else if (choice == 4) {
+                    int id;
 
-                std::cout << "Enter new email: ";
-                std::getline(std::cin, student.email);
+                    if (!getStudentId(id)) {
+                        continue;
+                    }
 
-                if (database.updateStudent(id, student)) {
-                    std::cout << "Student updated successfully!\n";
-                } else {
-                    std::cout << "Student not found.\n";
+                    if (database.deleteStudent(id)) {
+                        std::cout << "Student deleted successfully!\n";
+                    } else {
+                        std::cout << "Student not found.\n";
+                    }
+                }
+                else if (choice == 5) {
+                    std::cout << "Exiting application. Goodbye!\n";
+                }
+                else {
+                    std::cout << "Invalid option. Please try again.\n";
                 }
             }
-            else if (choice == 4) {
-                int id;
-
-                std::cout << "Enter student ID to delete: ";
-
-                if (!(std::cin >> id)) {
-                    std::cout << "Invalid ID.\n";
-                    std::cin.clear();
-                    std::cin.ignore(
-                        std::numeric_limits<std::streamsize>::max(), '\n'
-                    );
-                    continue;
-                }
-
-                std::cin.ignore(
-                    std::numeric_limits<std::streamsize>::max(), '\n'
-                );
-
-                if (database.deleteStudent(id)) {
-                    std::cout << "Student deleted successfully!\n";
-                } else {
-                    std::cout << "Student not found.\n";
-                }
-            }
-            else if (choice == 5) {
-                std::cout << "Exiting application. Goodbye!\n";
-            }
-            else {
-                std::cout << "Invalid option. Please try again.\n";
+            catch (const std::exception& error) {
+                std::cerr << "Operation failed: "
+                          << error.what() << '\n';
+                std::cerr << "You can continue using the application.\n";
             }
 
         } while (choice != 5);
 
-    } catch (const std::exception& error) {
+    }
+    catch (const std::exception& error) {
         std::cerr << "Application error: "
                   << error.what() << '\n';
         return 1;
