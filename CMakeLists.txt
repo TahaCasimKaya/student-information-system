@@ -21,3 +21,43 @@ target_include_directories(sis-app PRIVATE include)
 
 target_link_libraries(sis-app PRIVATE PkgConfig::PQXX)
 
+
+# Enable testing
+enable_testing()
+
+# Find Google Test
+find_package(GTest REQUIRED)
+
+# Create validation test executable
+add_executable(validation_tests
+    tests/validation_test.cpp
+)
+
+# Include project headers
+target_include_directories(validation_tests PRIVATE include)
+
+# Link Google Test
+target_link_libraries(validation_tests PRIVATE GTest::gtest_main)
+
+# Register tests
+include(GoogleTest)
+gtest_discover_tests(validation_tests)
+
+# Create database integration test executable
+add_executable(database_tests
+    tests/database_test.cpp
+    src/database.cpp
+)
+
+# Include project headers
+target_include_directories(database_tests PRIVATE include)
+
+# Link PostgreSQL and Google Test
+target_link_libraries(database_tests
+    PRIVATE
+    PkgConfig::PQXX
+    GTest::gtest_main
+)
+
+# Register database integration tests
+gtest_discover_tests(database_tests)

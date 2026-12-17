@@ -1,0 +1,79 @@
+
+name: Student Information System CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sis_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: student_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sis_user -d student_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: student_test_db
+      DB_USER: sis_user
+      DB_PASSWORD: test_password
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            pkg-config \
+            libpq-dev \
+            libpqxx-dev \
+            libgtest-dev \
+            postgresql-client
+
+      - name: Create database table
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql \
+            -h localhost \
+            -U "$DB_USER" \
+            -d "$DB_NAME" \
+            -c "CREATE TABLE students (
+              id SERIAL PRIMARY KEY,
+              name VARCHAR(50) NOT NULL,
+              surname VARCHAR(50) NOT NULL,
+              department VARCHAR(100) NOT NULL,
+              email VARCHAR(100) UNIQUE NOT NULL
+            );"           
+
+      - name: Configure CMake
+        run: cmake -S . -B build
+
+      - name: Build project
+        run: cmake --build build
+
+      - name: Run all tests
+        run: ctest --test-dir build --output-on-failure
