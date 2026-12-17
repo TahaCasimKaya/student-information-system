@@ -8,41 +8,7 @@
 #include <cctype>
 
 #include "database.hpp"
-
-// Check whether a string contains only whitespace.
-bool isEmpty(const std::string& value) {
-    for (char character : value) {
-        if (!std::isspace(static_cast<unsigned char>(character))) {
-            return false;
-        }
-    }
-    return true;
-}
-
-// Simple email format validation.
-bool isValidEmail(const std::string& email) {
-    size_t atPosition = email.find('@');
-    size_t dotPosition = email.rfind('.');
-
-    if (atPosition == std::string::npos ||
-        dotPosition == std::string::npos) {
-        return false;
-    }
-
-    if (atPosition == 0 || dotPosition <= atPosition + 1) {
-        return false;
-    }
-
-    if (dotPosition == email.length() - 1) {
-        return false;
-    }
-
-    if (email.find(' ') != std::string::npos) {
-        return false;
-    }
-
-    return true;
-}
+#include "validation.hpp"
 
 // Get and validate student information.
 bool getStudentInformation(Student& student) {
