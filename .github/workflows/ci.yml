@@ -54,7 +54,10 @@ jobs:
             libpqxx-dev \
             libgtest-dev \
             postgresql-client
-
+      - name: Show library versions
+        run: |
+          pkg-config --modversion libpqxx
+          pkg-config --modversion libpq
       - name: Create database table
         run: |
           PGPASSWORD="$DB_PASSWORD" psql \
