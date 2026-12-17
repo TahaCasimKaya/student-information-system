@@ -25,7 +25,13 @@ fi
 set -a
 source "$ENV_FILE"
 set +a
-
+# Validate required environment variables
+: "${DB_USER:?DB_USER is required}"
+: "${DB_NAME:?DB_NAME is required}"
+: "${DB_PASSWORD:?DB_PASSWORD is required}"
+: "${POSTGRES_DB:?POSTGRES_DB is required}"
+: "${POSTGRES_USER:?POSTGRES_USER is required}"
+: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
 # Create Docker network if it does not exist
 if ! docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
     echo "Creating Docker network..."
