@@ -60,4 +60,4 @@ target_link_libraries(database_tests
 )
 
 # Register database integration tests
-gtest_discover_tests(database_tests)
+add_test(NAME database_tests COMMAND database_tests)
