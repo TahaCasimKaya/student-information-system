@@ -8,8 +8,9 @@ RUN apt-get update && apt-get install -y \
     pkg-config \
     libpq-dev \
     libpqxx-dev \
+    libgtest-dev \
     && rm -rf /var/lib/apt/lists/*
-
+    
 # Set working directory
 WORKDIR /app
 
@@ -17,6 +18,7 @@ WORKDIR /app
 COPY CMakeLists.txt .
 COPY include/ include/
 COPY src/ src/
+COPY tests/ tests/
 
 # Build the application
 RUN cmake -S . -B build && \
